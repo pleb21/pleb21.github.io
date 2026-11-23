@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What's for Dinner?</title>
+<style>
+  :root { --bg:#fbf8f3; --fg:#2b2622; --muted:#6f655c; --accent:#b4562b; --card:#fff; --line:#e6ddd2; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#1d1a17; --fg:#eee7df; --muted:#a79b8f; --accent:#e58a5c; --card:#27231f; --line:#3a342e; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:17px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .hero { min-height:88vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:32px 20px; }
+  .when { color:var(--muted); letter-spacing:.12em; text-transform:uppercase; font-size:.85rem; margin:0 0 6px; }
+  .label { color:var(--accent); font-weight:700; font-size:1.1rem; margin:0 0 18px; }
+  .meal { font-size:clamp(2.2rem, 8vw, 4.6rem); line-height:1.1; font-weight:800; margin:0 0 14px; max-width:14em; }
+  .detail { color:var(--muted); font-size:1.05rem; max-width:30em; margin:0 0 22px; }
+  .note { color:var(--muted); font-size:.95rem; max-width:30em; }
+  .more { color:var(--accent); background:none; border:0; font:inherit; text-decoration:underline; cursor:pointer; margin-top:28px; }
+  main { max-width:760px; margin:0 auto; padding:0 16px 64px; }
+  section { display:none; }
+  section.open { display:block; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin:14px 0; }
+  h2 { font-size:1.15rem; margin:0 0 8px; }
+  .row { display:grid; grid-template-columns:5.5em 1fr; gap:8px; margin:4px 0; font-size:.95rem; }
+  .row b { color:var(--muted); font-weight:600; }
+  .row.cur { color:var(--accent); }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:16px 0 4px; }
+  .tabs button { border:1px solid var(--line); background:var(--card); color:var(--fg); border-radius:999px; padding:6px 12px; font:inherit; cursor:pointer; }
+  .tabs button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  ul.check { list-style:none; padding:0; margin:6px 0; }
+  .check label { display:flex; gap:10px; align-items:flex-start; cursor:pointer; padding:2px 0; }
+  .check input { margin-top:.4em; width:1.1em; height:1.1em; flex:none; }
+  .check input:checked + span { text-decoration:line-through; color:var(--muted); }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  td, th { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+  ul { padding-left:1.2em; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <p class="when" id="when"></p>
+  <p class="label" id="label"></p>
+  <h1 class="meal" id="meal"></h1>
+  <p class="detail" id="detail"></p>
+  <p class="note" id="note"></p>
+  <button class="more" id="toggle">Show all the details ↓</button>
+</div>
+
+<main id="details">
+  <section id="s-today" class="open card"></section>
+  <section id="s-week" class="open">
+    <h2>Week 1</h2>
+    <div class="tabs" id="tabs"></div>
+    <div class="card" id="weekday"></div>
+  </section>
+  <section id="s-night" class="open card"></section>
+  <section id="s-notes" class="open card"></section>
+  <section id="s-grocery" class="open"></section>
+</main>
+
+<script>
+// ---------- DATA (edit this to change the plan) ----------
+const SLOTS = [
+  { key:"Breakfast", start:10*60 },
+  { key:"Lunch",     start:13*60+30 },
+  { key:"Snack",     start:17*60 },
+  { key:"Dinner",    start:19*60+30 }
+];
+const NOW_WINDOW = 90;      // minutes after a meal's start that it still counts as "now"
+const KITCHEN_CLOSES = 22*60;
+const LATE_HINT_FROM = 21*60;
+
+// Index 0 = Sunday, to match Date.getDay(). Each meal: [headline, details, tag]
+const DAYS = [
+  { name:"Sunday", meals:[
+    ["Bacon, spinach & mushroom omelette","with toast and an orange",""],
+    ["Slow-roasted whole chicken","with roasted potatoes, carrots and broccoli, plus cabbage-apple slaw","🐢"],
+    ["Curd with berries and walnuts","",""],
+    ["Tomato soup & cheese-spinach toastie","","⚡"] ]},
+  { name:"Monday", meals:[
+    ["Avocado toast with egg","poached or boiled egg, and a banana",""],
+    ["Chicken & bacon fried rice","leftover chicken, peas, carrots, bell pepper, egg","⚡"],
+    ["Pear with peanuts","",""],
+    ["Dal tadka with sabzi and roti","green-bean or cauliflower sabzi (okra if you have it), roti or jeera rice, kachumber salad","🍳"] ]},
+  { name:"Tuesday", meals:[
+    ["Poha with peanuts and veg","peas and carrots, plus a boiled egg",""],
+    ["Spaghetti with meatballs","fresh ragù, wholewheat pasta, side salad","❄️"],
+    ["Apple with cheese cubes","",""],
+    ["Grilled fish with greens","tilapia or salmon, lemon-herb baby potatoes, sautéed asparagus or green beans","⚡"] ]},
+  { name:"Wednesday", meals:[
+    ["Idli or dosa","with sambar and chutney",""],
+    ["Palak chicken with roti","cucumber raita","🍳"],
+    ["Roasted chana or a fruit","",""],
+    ["Garlic shrimp stir-fry","broccoli, bell pepper, rice noodles","⚡"] ]},
+  { name:"Thursday", meals:[
+    ["Egg bhurji on toast","wholewheat toast and grapes",""],
+    ["Beef burgers","from the frozen patties, with a big side salad","❄️"],
+    ["Hummus with veg sticks","carrot and cucumber",""],
+    ["Moong dal khichdi","curd, sautéed zucchini or cabbage, papad","🍳"] ]},
+  { name:"Friday", meals:[
+    ["Greek yogurt bowl","berries, seeds, granola",""],
+    ["Thai green curry","chicken, zucchini, bell pepper, jasmine rice","🍳"],
+    ["Fruit and a few almonds","",""],
+    ["Homemade flatbread pizza","mushrooms, bell pepper, ham, mozzarella","🍳"] ]},
+  { name:"Saturday", meals:[
+    ["Pancakes or waffles","with berries, plus eggs and bacon",""],
+    ["Greek bowls","chicken souvlaki, hummus, tzatziki, tomato-cucumber salad, pita","🍳"],
+    ["Popcorn or fruit","",""],
+    ["Free choice night","eat out or cook for fun, shared dessert by 9pm",""] ]}
+];
+
+const LATE_NIGHT = [
+  ["Ice cream","Frozen banana “nice cream”, or curd with honey and a square of dark chocolate"],
+  ["Chocolate or madeleines","2 pre-portioned pieces on a plate"],
+  ["Chips or Doritos","Popcorn, roasted makhana, or baked pita chips with hummus"],
+  ["Soda","Sparkling water with lime, or unsweetened iced tea"],
+  ["Something savoury and hot","Cheese toast, a boiled egg, or a small bowl of soup"]
+];
+
+const NOTES = [
+  "<b>Plate rule for both:</b> half veg or salad, a quarter protein, a quarter carbs. The bigger plate gets bigger servings of veg and protein, not of rice, pasta or bread.",
+  "<b>Bacon:</b> 2 slices on the lighter plate, more on the other.",
+  "<b>Burger (Thu):</b> the patty on one bun half, or in a lettuce wrap, with extra salad.",
+  "<b>Pancakes (Sat):</b> berries, curd and eggs, with less syrup.",
+  "<b>Pizza and fried rice (Fri, Mon):</b> thinner carb portion, extra veg or protein.",
+  "<b>Lightest dinners:</b> fish, khichdi, soup.",
+  "<b>Go lighter on:</b> late-night ice cream, soda, chips, big servings of pasta or rice.",
+  "<b>Pork belly:</b> once a month, as a special."
+];
+
+const GROCERY = {
+  "Protein":[
+    "Whole chicken, ~4 lb (Sun roast; leftovers go into Mon fried rice)",
+    "Boneless chicken thighs or breast, ~1.5–2 lb (palak chicken, Thai curry, souvlaki)",
+    "Bacon, 1 pack (Sun, Mon, Sat)",
+    "White or salmon fish fillets, ~1 lb (Tue)",
+    "Shrimp, peeled and deveined, ~¾–1 lb (Wed)",
+    "Sliced ham, ~4 oz (pizza)",
+    "Eggs, 18 (about 1½ dozen)",
+    "Frozen meatballs and burger patties (check the freezer)"],
+  "Dairy":[
+    "Plain Greek yogurt, 32 oz (Fri bowl, tzatziki, snacks)",
+    "Plain curd or yogurt, 32 oz (raita, khichdi, snacks)",
+    "Mozzarella, 8 oz (pizza)",
+    "Cheddar or sliced cheese (toastie, snack cubes)",
+    "Milk, small carton (pancakes) (check)",
+    "Butter (check)"],
+  "Vegetables":[
+    "Spinach, ~1 lb (omelette, toastie, palak chicken)",
+    "Mushrooms, 8 oz (omelette, pizza)",
+    "Broccoli, 2 crowns (roast, stir-fry)",
+    "Carrots, 1 lb bag",
+    "Small cabbage, 1 (slaw, khichdi side, stir-fry)",
+    "Green beans, ~1 lb, or 1 cauliflower (Mon sabzi; okra from the Indian store if you can)",
+    "Asparagus, 1 bunch (Tue)",
+    "Zucchini, 3 (khichdi side, Thai curry)",
+    "Bell peppers, 4 (fried rice, curry, stir-fry, pizza)",
+    "Tomatoes, 6 (kachumber, salads, burgers, Greek bowls)",
+    "Cucumbers, 3 (kachumber, raita, sticks, Greek bowls)",
+    "Lettuce or mixed greens, 1 large (burger and side salads)",
+    "Avocado, 1–2 (Mon toast)",
+    "Frozen peas, 1 bag (fried rice, poha)",
+    "Potatoes, ~2 lb, plus baby potatoes ~1.5 lb (roast, Tue side)",
+    "Onions, 3 lb bag; garlic, 2 heads; ginger (check)",
+    "Cilantro, 1 bunch; basil, 1 pack (ragù, pizza); lemons, 4; limes, 2"],
+  "Fruit":[
+    "Apples, 4 (slaw, snacks)","Pears, 2","Oranges, 2",
+    "Bananas, 1 bunch (toast, nice cream)","Grapes, small bag",
+    "Berries, 2 containers (Sun, Fri, Sat)"],
+  "Carbs and grains":[
+    "Wholewheat bread, 1 loaf (freeze half, sliced)",
+    "Burger buns, 1 pack (freeze the extras)",
+    "Pita, 1 pack",
+    "Flatbread or naan, for pizza, 2",
+    "Wholewheat spaghetti, 1 box (check)",
+    "Rice noodles, 1 pack",
+    "Jasmine rice and basmati rice (check)",
+    "Poha (check)","Atta, for roti (check)",
+    "Idli or dosa batter, 1 pack",
+    "Pancake mix or flour (check)",
+    "Granola, 1 small bag"],
+  "Pantry and extras (check what you have)":[
+    "Toor dal and moong dal",
+    "Canned crushed tomatoes, 2 cans (ragù, soup)",
+    "Vegetable or chicken stock (soup)",
+    "Coconut milk, 1 can, and Thai green curry paste",
+    "Soy sauce, sesame oil, olive oil",
+    "Hummus, 1 tub",
+    "Peanuts, walnuts, almonds, seeds",
+    "Roasted chana, papad",
+    "Sambar powder and coconut chutney ingredients (or ready chutney)",
+    "Spices: cumin, turmeric, garam masala, chilli, oregano, paprika",
+    "Popcorn kernels, makhana",
+    "Honey, maple syrup, dark chocolate",
+    "Sparkling water"]
+};
+
+// ---------- LOGIC ----------
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+function fmt(min) {
+  const h = Math.floor(min/60), m = min%60, ap = h>=12 ? "pm" : "am";
+  return ((h+11)%12+1) + ":" + String(m).padStart(2,"0") + " " + ap;
+}
+
+// Test without waiting: index.html?day=3&time=14:00   (day 0 = Sunday)
+function getNow() {
+  const q = new URLSearchParams(location.search);
+  const d = new Date();
+  let day = d.getDay(), min = d.getHours()*60 + d.getMinutes();
+  if (q.has("day")) day = ((+q.get("day"))%7+7)%7;
+  if (q.has("time")) { const [h,m] = q.get("time").split(":"); min = (+h)*60 + (+m||0); }
+  return { day, min };
+}
+
+function pick(day, min) {
+  if (min >= KITCHEN_CLOSES) return { day:(day+1)%7, slot:0, label:"Kitchen’s closed 🌙  Tomorrow", mode:"closed" };
+  let cur = -1;
+  SLOTS.forEach((s,i) => { if (min >= s.start) cur = i; });
+  if (cur >= 0 && min < SLOTS[cur].start + NOW_WINDOW) return { day, slot:cur, label:"Now", mode:"now" };
+  const next = cur + 1;
+  if (next < SLOTS.length) return { day, slot:next, label:"Up next", mode:"next" };
+  return { day:(day+1)%7, slot:0, label:"Tomorrow", mode:"closed" };
+}
+
+function render() {
+  const { day, min } = getNow();
+  const p = pick(day, min);
+  const meal = DAYS[p.day].meals[p.slot];
+  const slot = SLOTS[p.slot];
+
+  $("when").textContent = DAYS[p.day].name + " · " + slot.key + " · " + fmt(slot.start);
+  $("label").textContent = p.label;
+  $("meal").textContent = (meal[2] ? meal[2] + " " : "") + meal[0];
+  $("detail").textContent = meal[1];
+  $("note").textContent = (min >= LATE_HINT_FROM && min < KITCHEN_CLOSES)
+    ? "Craving something? Open the details for late-night swaps. Kitchen closes at " + fmt(KITCHEN_CLOSES) + "."
+    : "";
+
+  // Today's full menu
+  const t = DAYS[day];
+  $("s-today").innerHTML = "<h2>Today, " + t.name + "</h2>" + t.meals.map((m,i) =>
+    '<div class="row' + ((p.mode!=="closed" && p.day===day && p.slot===i) ? " cur" : "") + '"><b>' +
+    SLOTS[i].key + "</b><span>" + (m[2] ? m[2] + " " : "") + esc(m[0]) + (m[1] ? " — " + esc(m[1]) : "") + "</span></div>"
+  ).join("");
+
+  // Week tabs
+  $("tabs").innerHTML = DAYS.map((d,i) => '<button data-d="' + i + '"' + (i===day ? ' class="on"' : "") + ">" + d.name.slice(0,3) + "</button>").join("");
+  showDay(day);
+  $("tabs").onclick = e => { if (e.target.dataset.d) showDay(+e.target.dataset.d); };
+
+  // Late night, notes
+  $("s-night").innerHTML = "<h2>Late-night options (before 10pm)</h2><table><tr><th>If you crave…</th><th>Try…</th></tr>" +
+    LATE_NIGHT.map(r => "<tr><td>" + esc(r[0]) + "</td><td>" + esc(r[1]) + "</td></tr>").join("") +
+    "</table><p>Eat it on a plate, at the table, and finish by 10pm.</p>";
+  $("s-notes").innerHTML = "<h2>Portion and balance notes</h2><ul>" + NOTES.map(n => "<li>" + n + "</li>").join("") + "</ul>";
+
+  renderGrocery();
+}
+
+function showDay(i) {
+  document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", +b.dataset.d === i));
+  $("weekday").innerHTML = "<h2>" + DAYS[i].name + "</h2>" + DAYS[i].meals.map((m,k) =>
+    '<div class="row"><b>' + SLOTS[k].key + "</b><span>" + (m[2] ? m[2] + " " : "") + esc(m[0]) + (m[1] ? " — " + esc(m[1]) : "") + "</span></div>"
+  ).join("");
+}
+
+// Grocery ticks are remembered on this device only (localStorage)
+function store(get, set) { try { return get ? JSON.parse(localStorage.getItem("groc1")||"{}") : localStorage.setItem("groc1", JSON.stringify(set)); } catch(e) { return {}; } }
+function renderGrocery() {
+  const saved = store(true);
+  let html = '<h2 style="margin-top:28px">Week 1 grocery list</h2><p class="note" style="text-align:left">Quantities are approximate for two people. Check the pantry and freezer first. Tap to tick off.</p>';
+  Object.entries(GROCERY).forEach(([cat, items]) => {
+    html += '<div class="card"><h2>' + esc(cat) + '</h2><ul class="check">' + items.map(it =>
+      '<li><label><input type="checkbox" data-k="' + esc(it).replace(/"/g,"&quot;") + '"' + (saved[it] ? " checked" : "") + "><span>" + esc(it) + "</span></label></li>").join("") + "</ul></div>";
+  });
+  $("s-grocery").innerHTML = html;
+  $("s-grocery").onchange = e => {
+    const s = store(true); const k = e.target.dataset.k.replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">");
+    if (e.target.checked) s[k] = 1; else delete s[k];
+    store(false, s);
+  };
+}
+
+// Details start collapsed; the big meal is the whole point
+const details = $("details");
+details.style.display = "none";
+$("toggle").onclick = () => {
+  const open = details.style.display === "none";
+  details.style.display = open ? "block" : "none";
+  $("toggle").textContent = open ? "Hide details ↑" : "Show all the details ↓";
+  if (open) details.scrollIntoView({ behavior:"smooth" });
+};
+
+render();
+setInterval(render, 60*1000);   // refresh each minute so the page moves on by itself
+</script>
+</body>
+</html>
