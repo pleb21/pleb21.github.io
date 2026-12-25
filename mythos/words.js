@@ -1,0 +1,37 @@
+// W(person id, [word, how it connects], ...)
+const WORDS = {};
+function W(id,...list){WORDS[id]=list;}
+W("tantalus",["tantalise","To tempt with something kept just out of reach."],["tantalus (the stand)","A locking frame for decanters: the drink is in full view but out of reach without the key."],["tantalum","The metal, named in 1802: its oxide sits in acid without taking any up, as Tantalus stands in water he cannot drink."],["niobium","Found alongside tantalum, so named after Niobe, daughter of Tantalus."]);
+W("chaos",["chaos","Originally a gap or void; the sense of disorder came later."]);
+W("eros",["erotic","Of desire."]);
+W("gaia",["geo- (geography, geology)","From ge, the Greek for earth."]);
+W("uranus",["uranium","Named after the planet Uranus, so the god at one remove."]);
+W("oceanus",["ocean","From the river that was thought to circle the world."]);
+W("cronus",["titanium","Element named in 1795 after the Titans as a group."],["not chronology","Chronos (time) is a different word, though the two have long been confused."]);
+W("mnemosyne",["music, museum","Through the Muses, her daughters by Zeus."],["mnemonic","A memory aid."]);
+W("nyx",["nemesis, hypnosis","From Nemesis and Hypnos, counted among the children of Nyx."]);
+W("erinyes",["fury, furious","Through the Latin name, Furiae."]);
+W("aphrodite",["aphrodisiac","Something that arouses desire."]);
+W("demeter",["cerium","Named after the asteroid Ceres."],["cereal","From Ceres, the Roman name."]);
+W("zeus",["jovial","From Jove (Jupiter): born under the cheerful planet."]);
+W("ares",["martial","From Mars, the Roman name."]);
+W("hephaestus",["volcano","From Vulcan, the Roman name."]);
+W("hermes",["mercury","The metal, also called quicksilver, takes its name from the quick Roman messenger and his planet."],["hermetic","Via Hermes Trismegistus, a later figure credited with a secret art of sealing."],["mercurial","From Mercury, the Roman name."]);
+W("helios",["helium","First detected in the light of the Sun."]);
+W("selene",["selenium","Element named after the Moon."]);
+W("atlas",["atlas","The book of maps. Mercator, who popularised the word, had a legendary King Atlas in mind."],["Atlantic","The sea of Atlas."]);
+W("prometheus",["promethium","A radioactive metal, named for the stolen fire."],["promethean","Daring and inventive, in defiance of authority."]);
+W("pandora",["Pandora's box","A source of endless trouble. It was a jar in Greek; the box comes from a later Latin retelling."]);
+W("io",["Bosphorus","Read as 'ox ford', where Io is said to have crossed."]);
+W("phaethon",["phaeton","A light, fast open carriage."]);
+W("cadmus",["cadmium","Indirectly: from cadmia, an ore named for Cadmus."]);
+W("pan",["panic","The sudden terror Pan was said to cause in lonely places."]);
+W("psyche",["psyche, psychology","The Greek word for soul."]);
+W("echo",["echo","A repeated sound."]);
+W("narcissus",["narcissism","Self-absorption."],["narcissus","The flower said to have grown where Narcissus died."]);
+W("sisyphus",["Sisyphean","Of a task that is endless and pointless."]);
+W("arachne",["arachnid","Spiders and their kin."]);
+W("midas",["the Midas touch","Now means a knack for making money, which drops the point of the story: the gift was a curse."]);
+W("athena",["palladium","Named after the asteroid Pallas, which carries one of her titles."]);
+W("poseidon",["neptunium","After the planet Neptune, his Roman name."]);
+W("hades",["plutonium","After Pluto, another name for him."]);

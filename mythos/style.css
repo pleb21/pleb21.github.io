@@ -1,0 +1,29 @@
+:root{--bg:#faf7f0;--fg:#222;--card:#fff;--line:#d8d0c0;--accent:#8a4b12}
+@media (prefers-color-scheme:dark){:root{--bg:#171513;--fg:#eae5dc;--card:#23201c;--line:#48423a;--accent:#e0a458}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header{display:flex;gap:1rem;flex-wrap:wrap;align-items:center;padding:.6rem 1rem;border-bottom:1px solid var(--line)}
+h1{font-size:1.1rem;margin:0}
+a{color:var(--accent);text-decoration:none}
+input{padding:.35rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+#layout{display:grid;grid-template-columns:16rem 1fr}
+aside{border-right:1px solid var(--line);padding:.8rem;height:calc(100vh - 3.5rem);overflow:auto}
+main{padding:1rem 2rem;max-width:60rem}
+summary{cursor:pointer;font-weight:600;margin:.4rem 0}
+.chip{display:inline-block;margin:.15rem;padding:.1rem .6rem;border:1px solid var(--line);border-radius:99px;background:var(--card)}
+.chip.unsure{border-style:dashed}
+.chip.here{background:var(--accent);color:var(--bg)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+article{border:2px solid var(--accent);border-radius:10px;background:var(--card);padding:0 1rem;margin:1rem 0}
+.flag{font-size:.9rem;font-style:italic}
+.family{border-left:2px solid var(--line);padding-left:.8rem;margin-bottom:.6rem}
+.join{display:inline-block;width:1.4rem;border-top:2px solid var(--line);vertical-align:middle}
+.join.story{border-top:2px dotted var(--accent)}
+ul{list-style:none;padding:0}
+@media (max-width:700px){#layout{display:block}aside{height:auto;max-height:35vh;border-right:0;border-bottom:1px solid var(--line)}main{padding:1rem}}
+.event,.note{border:1px solid var(--line);border-radius:8px;background:var(--card);padding:.2rem 1rem .6rem;margin:.6rem 0}
+.note p{white-space:pre-wrap}
+textarea{display:block;width:100%;margin-bottom:.4rem;padding:.5rem;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--fg)}
+dt{font-weight:600}
+dd{margin:0 0 .5rem}
+footer{padding:.8rem 1rem;border-top:1px solid var(--line);font-size:.85rem;opacity:.75;text-align:center}
