@@ -131,6 +131,22 @@ main {
   #add-form input[type='text'] {
     flex-basis: 100%;
   }
+
+  #add-form button[type='submit'] {
+    flex: 1;
+  }
+}
+
+#add-form #now-btn {
+  display: inline-flex;
+  align-items: center;
+  background: white;
+  color: #4a7c63;
+  border-color: #ccc;
+}
+
+#add-form #now-btn:active {
+  background: #e5e5e2;
 }
 
 #add-form input.anchor-field {
@@ -386,4 +402,54 @@ main {
   background: #c0392b;
   color: white;
   border-color: #c0392b;
+}
+
+/* Dark theme, following the device's light/dark setting. */
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; }
+
+  body { background: #141615; color: #e4e6e4; }
+  #offline-banner { background: #555; }
+  header { border-bottom-color: #2e3230; }
+  #current-date, .conflict-intro { color: #a3a9a6; }
+  #empty-hint, .hour-label, .edit-time-row span { color: #7d8480; }
+  .hour-row, .hour-row:last-child { border-color: #2a2e2c; }
+
+  #date-nav button,
+  #data-actions button,
+  #add-form .chip,
+  #add-form #now-btn,
+  #edit-form button,
+  #import-conflicts-form button {
+    background: #222624;
+    color: #d5d9d6;
+    border-color: #3a403d;
+  }
+
+  #date-nav button:hover,
+  #prev-day:hover, #next-day:hover, #today-btn:hover,
+  #data-actions button:hover,
+  #add-form .chip:hover { background: #2c312e; }
+  #add-form .chip:active, #add-form #now-btn:active { background: #363c39; }
+  #add-form #now-btn { color: #8fcbab; }
+
+  #add-form input,
+  #edit-form input {
+    background: #1d201f;
+    color: #e4e6e4;
+    border-color: #3a403d;
+  }
+  #add-form input.anchor-field { border-color: #6fae8c; box-shadow: 0 0 0 1px #6fae8c; }
+
+  .activity-block { background: #2f5a46; border-color: #4a7c63; color: #e3f2ea; }
+
+  #edit-dialog, #import-conflicts-dialog { background: #1d201f; color: #e4e6e4; }
+  .conflict-item { border-color: #3a403d; }
+  .conflict-existing { color: #e88b8b; }
+  .conflict-incoming { color: #8fcbab; }
+  .conflict-choice { color: #c5cac7; }
+
+  #edit-form .danger-btn { color: #e88b8b; border-color: #6e3b3b; }
+  #edit-form .danger-btn:hover { background: #33201f; }
+  #edit-form .danger-btn.armed { background: #c0392b; color: white; border-color: #c0392b; }
 }

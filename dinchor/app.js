@@ -45,6 +45,7 @@ let currentKey;
 let currentDate;
 let currentBlocks;
 let anchorField = 'end'; // 'start' or 'end' — which time field duration chips fill relative to
+let followingToday = true; // false once the user has browsed to another day
 
 function addDays(date, delta) {
   const d = new Date(date);
@@ -162,6 +163,7 @@ function loadCurrentDay() {
 
 function goToDate(date) {
   currentDate = date;
+  followingToday = isSameDay(date, new Date());
   loadCurrentDay();
 }
 
@@ -541,6 +543,16 @@ function setAnchorField(field) {
   document.getElementById('end-input').classList.toggle('anchor-field', field === 'end');
 }
 
+function setTimesToNow() {
+  // A page left open past midnight still shows yesterday, so move it along
+  // too. A day the user browsed to on purpose stays put.
+  if (followingToday && !isSameDay(currentDate, new Date())) goToDate(new Date());
+  const now = nowTimeString();
+  document.getElementById('start-input').value = now;
+  document.getElementById('end-input').value = now;
+  setAnchorField('end');
+}
+
 function handleChipClick(minutes) {
   const startInput = document.getElementById('start-input');
   const endInput = document.getElementById('end-input');
@@ -566,9 +578,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const startInput = document.getElementById('start-input');
   const endInput = document.getElementById('end-input');
-  startInput.value = nowTimeString();
-  endInput.value = nowTimeString();
-  setAnchorField('end');
+  setTimesToNow();
+  document.getElementById('now-btn').addEventListener('click', setTimesToNow);
 
   startInput.addEventListener('input', () => setAnchorField('start'));
   endInput.addEventListener('input', () => setAnchorField('end'));
