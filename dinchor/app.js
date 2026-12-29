@@ -3,10 +3,11 @@ function timeToMinutes(t) {
   return h * 60 + m;
 }
 
+// Wraps around midnight, so 30m before 00:10 is 23:40.
 function minutesToTime(mins) {
-  const clamped = Math.max(0, Math.min(23 * 60 + 59, mins));
-  const h = Math.floor(clamped / 60);
-  const m = clamped % 60;
+  const wrapped = ((mins % 1440) + 1440) % 1440;
+  const h = Math.floor(wrapped / 60);
+  const m = wrapped % 60;
   return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
 }
 
@@ -62,6 +63,161 @@ function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
+const CATEGORIES = ['sleep', 'health', 'screen', 'vices', 'chores', 'others'];
+const GAP_MINUTES = 15; // shorter gaps aren't worth asking about
+const MAX_CARRY_MINUTES = 14 * 60; // how far back into last night to reach
+
+let categoryMemory = new Map(); // activity name -> the category last given to it
+let recentActivities = []; // newest first
+let addCategory = null;
+let addCategoryPicked = false; // true once tapped, so typing doesn't override it
+let editCategory = null;
+
+function activityKey(label) {
+  return label.trim().toLowerCase();
+}
+
+// Derived from the entries themselves, so it travels with export/import.
+function refreshActivityMemory() {
+  categoryMemory = new Map();
+  const seen = new Map();
+  allDayKeys().forEach((key) => {
+    loadDay(key).forEach((b) => {
+      const name = activityKey(b.label);
+      if (CATEGORIES.includes(b.category)) categoryMemory.set(name, b.category);
+      seen.delete(name); // re-insert so the order follows last use
+      seen.set(name, b.label);
+    });
+  });
+  recentActivities = [...seen.values()].reverse().slice(0, 6);
+}
+
+function categoryOf(block) {
+  if (CATEGORIES.includes(block.category)) return block.category;
+  return categoryMemory.get(activityKey(block.label)) || 'others';
+}
+
+function renderCategoryChips(containerId, selected, onPick) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = '';
+  CATEGORIES.forEach((name) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `chip cat-chip cat-${name}`;
+    btn.textContent = name;
+    btn.setAttribute('aria-pressed', String(name === selected));
+    btn.addEventListener('click', () => onPick(name === selected ? null : name));
+    container.appendChild(btn);
+  });
+}
+
+function setAddCategory(name) {
+  addCategory = name;
+  renderCategoryChips('category-chips', name, (picked) => {
+    addCategoryPicked = picked !== null;
+    setAddCategory(picked);
+  });
+}
+
+function setEditCategory(name) {
+  editCategory = name;
+  renderCategoryChips('edit-category-chips', name, setEditCategory);
+}
+
+function suggestAddCategory() {
+  if (addCategoryPicked) return;
+  const label = document.getElementById('label-input').value;
+  setAddCategory(categoryMemory.get(activityKey(label)) || null);
+}
+
+function renderRecentChips() {
+  const container = document.getElementById('recent-chips');
+  container.innerHTML = '';
+  recentActivities.forEach((label) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `chip recent-chip cat-${categoryOf({ label })}`;
+    btn.textContent = label;
+    btn.addEventListener('click', () => {
+      document.getElementById('label-input').value = label;
+      addCategoryPicked = false;
+      suggestAddCategory();
+    });
+    container.appendChild(btn);
+  });
+}
+
+// Time logged per category on the day shown. Overlapping entries each count.
+function renderSummary(blocks) {
+  const totals = {};
+  blocks.forEach((b) => {
+    const name = categoryOf(b);
+    totals[name] = (totals[name] || 0) + timeToMinutes(b.end) - timeToMinutes(b.start);
+  });
+  const summary = document.getElementById('summary');
+  summary.innerHTML = '';
+  CATEGORIES.filter((name) => totals[name]).forEach((name) => {
+    const item = document.createElement('span');
+    item.className = `summary-item cat-${name}`;
+    item.textContent = `${name} ${formatDuration(totals[name])}`;
+    summary.appendChild(item);
+  });
+  summary.hidden = blocks.length === 0;
+}
+
+// The stretch between the last logged entry and now, or null if there is
+// nothing worth asking about.
+function findGap() {
+  const now = new Date();
+  if (!isSameDay(currentDate, now)) return null;
+  const nowMin = timeToMinutes(nowTimeString());
+  const started = currentBlocks.filter((b) => timeToMinutes(b.start) <= nowMin);
+  if (started.length) {
+    const lastEnd = Math.max(...started.map((b) => timeToMinutes(b.end)));
+    const length = nowMin - lastEnd;
+    return length >= GAP_MINUTES ? { start: minutesToTime(lastEnd), length } : null;
+  }
+  // Nothing yet today: reach back to last night, which is usually sleep.
+  const yesterday = loadDay(dateKey(addDays(now, -1)));
+  if (!yesterday.length) return null;
+  const lastEnd = Math.max(...yesterday.map((b) => timeToMinutes(b.end)));
+  const length = 1440 - lastEnd + nowMin;
+  if (length < GAP_MINUTES || length > MAX_CARRY_MINUTES) return null;
+  return { start: minutesToTime(lastEnd), length };
+}
+
+function renderCatchUp() {
+  const gap = findGap();
+  const card = document.getElementById('catch-up');
+  card.hidden = !gap;
+  if (gap) card.textContent = `Nothing logged since ${gap.start} (${formatDuration(gap.length)}). What happened?`;
+}
+
+// Anchored on the start, so a duration chip says how long the first thing took.
+function fillGap() {
+  const gap = findGap();
+  if (!gap) return false;
+  document.getElementById('start-input').value = gap.start;
+  document.getElementById('end-input').value = nowTimeString();
+  setAnchorField('start');
+  return true;
+}
+
+// Run whenever the app comes to the front. Leaves a half-typed entry alone.
+function catchUp() {
+  if (followingToday && !isSameDay(currentDate, new Date())) goToDate(new Date());
+  renderCatchUp();
+  if (document.getElementById('label-input').value.trim()) return;
+  if (!fillGap()) setTimesToNow();
+}
+
+// On today's view, a start later than now with an end that has already
+// passed can only mean the entry began last night.
+function startedYesterday(start, end) {
+  const nowMin = timeToMinutes(nowTimeString());
+  return isSameDay(currentDate, new Date()) && timeToMinutes(start) > nowMin && timeToMinutes(end) <= nowMin;
+}
+
 // Lays overlapping blocks out side-by-side (like a calendar day view) instead
 // of stacking them on top of each other. Returns a Map from block index to
 // { column, columns } describing its lane within its overlap cluster.
@@ -100,6 +256,10 @@ function layoutOverlaps(blocks) {
 }
 
 function renderTimeline(blocks) {
+  refreshActivityMemory();
+  renderRecentChips();
+  renderSummary(blocks);
+
   const timeline = document.getElementById('timeline');
   const emptyHint = document.getElementById('empty-hint');
   emptyHint.style.display = blocks.length === 0 ? 'block' : 'none';
@@ -127,7 +287,7 @@ function renderTimeline(blocks) {
   const overlapLayout = layoutOverlaps(blocks);
   blocks.forEach((b, index) => {
     const el = document.createElement('div');
-    el.className = 'activity-block';
+    el.className = `activity-block cat-${categoryOf(b)}`;
     const startMin = timeToMinutes(b.start);
     const endMin = timeToMinutes(b.end);
     el.style.top = `calc(${startMin} / 60 * var(--hour-height))`;
@@ -159,6 +319,7 @@ function loadCurrentDay() {
   currentBlocks = loadDay(currentKey);
   renderDate();
   renderTimeline(currentBlocks);
+  renderCatchUp();
 }
 
 function goToDate(date) {
@@ -209,20 +370,21 @@ function deleteEntry(anchorKey, id, wasLinked) {
   }
 }
 
-function createEntry(anchorKey, label, start, end) {
+function createEntry(anchorKey, label, start, end, category) {
+  const extra = category ? { category } : {};
   if (timeToMinutes(end) < timeToMinutes(start)) {
     const id = generateId();
     saveBlocksForKey(anchorKey, [
       ...loadBlocksForKey(anchorKey),
-      { id, start, end: '24:00', label, crossesMidnight: 'next' },
+      { id, start, end: '24:00', label, ...extra, crossesMidnight: 'next' },
     ]);
     const nextKey = dateKey(addDays(keyToDate(anchorKey), 1));
     saveBlocksForKey(nextKey, [
       ...loadBlocksForKey(nextKey),
-      { id, start: '00:00', end, label, crossesMidnight: 'prev' },
+      { id, start: '00:00', end, label, ...extra, crossesMidnight: 'prev' },
     ]);
   } else {
-    saveBlocksForKey(anchorKey, [...loadBlocksForKey(anchorKey), { id: generateId(), start, end, label }]);
+    saveBlocksForKey(anchorKey, [...loadBlocksForKey(anchorKey), { id: generateId(), start, end, label, ...extra }]);
   }
 }
 
@@ -435,6 +597,7 @@ function openEditDialog(index) {
   const block = currentBlocks[index];
   const range = getBlockLogicalRange(block);
   document.getElementById('edit-label-input').value = block.label;
+  setEditCategory(block.category || categoryMemory.get(activityKey(block.label)) || null);
   document.getElementById('edit-start-input').value = range.start;
   document.getElementById('edit-end-input').value = range.end;
   resetDeleteArm();
@@ -467,6 +630,7 @@ function handleEditDeleteClick() {
   editingIndex = null;
   document.getElementById('edit-dialog').close();
   renderTimeline(currentBlocks);
+  renderCatchUp();
 }
 
 function handleEditSubmit(e) {
@@ -493,12 +657,16 @@ function handleEditSubmit(e) {
   // edited version anchored to the day currently on screen — same rule Add
   // uses. Otherwise editing from the "tomorrow" half of a linked entry back
   // into a same-day entry would silently place it on yesterday instead.
+  // An overnight entry edited from its morning half stays on last night.
+  const overnight = timeToMinutes(end) < timeToMinutes(start);
+  const anchorKey = overnight && block.crossesMidnight === 'prev' ? anchorKeyForBlock(block) : currentKey;
   deleteEntry(anchorKeyForBlock(block), block.id, !!block.crossesMidnight);
-  createEntry(currentKey, label, start, end);
+  createEntry(anchorKey, label, start, end, editCategory);
 
   editingIndex = null;
   document.getElementById('edit-dialog').close();
   renderTimeline(currentBlocks);
+  renderCatchUp();
 }
 
 function handleAddSubmit(e) {
@@ -517,7 +685,10 @@ function handleAddSubmit(e) {
     return;
   }
 
-  if (timeToMinutes(end) < timeToMinutes(start)) {
+  let anchorKey = currentKey;
+  if (startedYesterday(start, end)) {
+    anchorKey = dateKey(addDays(currentDate, -1));
+  } else if (timeToMinutes(end) < timeToMinutes(start)) {
     // Crosses midnight (e.g. sleep 22:30 -> 06:30): split into a block
     // running to day's end here, and a block from day's start on the next day.
     const overnightMinutes = (24 * 60 - timeToMinutes(start)) + timeToMinutes(end);
@@ -527,14 +698,16 @@ function handleAddSubmit(e) {
     if (!proceed) return;
   }
 
-  createEntry(currentKey, label, start, end);
+  createEntry(anchorKey, label, start, end, addCategory);
+  // The morning half of last night's entry was written to today's storage.
+  currentBlocks = loadDay(currentKey);
   renderTimeline(currentBlocks);
+  renderCatchUp();
 
   labelInput.value = '';
-  startInput.value = nowTimeString();
-  endInput.value = nowTimeString();
-  setAnchorField('end');
-  labelInput.focus();
+  addCategoryPicked = false;
+  setAddCategory(null);
+  if (!fillGap()) setTimesToNow();
 }
 
 function setAnchorField(field) {
@@ -578,13 +751,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const startInput = document.getElementById('start-input');
   const endInput = document.getElementById('end-input');
-  setTimesToNow();
+  setAddCategory(null);
+  catchUp();
+  document.getElementById('catch-up').addEventListener('click', () => {
+    fillGap();
+    document.getElementById('label-input').focus();
+  });
+  document.getElementById('label-input').addEventListener('input', suggestAddCategory);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) catchUp();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) catchUp();
+  });
   document.getElementById('now-btn').addEventListener('click', setTimesToNow);
 
   startInput.addEventListener('input', () => setAnchorField('start'));
   endInput.addEventListener('input', () => setAnchorField('end'));
 
-  document.querySelectorAll('.chip').forEach((btn) => {
+  document.querySelectorAll('.chip[data-minutes]').forEach((btn) => {
     btn.addEventListener('click', () => handleChipClick(Number(btn.dataset.minutes)));
   });
 

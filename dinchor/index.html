@@ -32,8 +32,11 @@
       <button type="button" id="import-btn">Import</button>
       <input type="file" id="import-file-input" accept="application/json" hidden />
     </div>
+    <button type="button" id="catch-up" hidden></button>
     <form id="add-form">
       <input type="text" id="label-input" placeholder="What are you doing?" required />
+      <div id="recent-chips"></div>
+      <div id="category-chips" class="category-chips"></div>
       <input type="time" id="start-input" required />
       <input type="time" id="end-input" required />
       <button type="button" id="now-btn" aria-label="Set start and end to now" title="Set to now">
@@ -53,6 +56,7 @@
         <button type="button" class="chip" data-minutes="120">2h</button>
       </div>
     </form>
+    <div id="summary" hidden></div>
     <p id="empty-hint">No entries yet today. Add your first one above.</p>
     <div id="timeline"></div>
   </main>
@@ -60,6 +64,7 @@
     <form id="edit-form">
       <h2>Edit entry</h2>
       <input type="text" id="edit-label-input" required />
+      <div id="edit-category-chips" class="category-chips"></div>
       <div class="edit-time-row">
         <input type="time" id="edit-start-input" required />
         <span>to</span>
