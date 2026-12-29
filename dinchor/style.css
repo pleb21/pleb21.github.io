@@ -455,6 +455,7 @@ main {
 .cat-screen { --cat-bg: #cbe6f3; --cat-line: #8cc3dd; --cat-ink: #143e52; }
 .cat-vices { --cat-bg: #f5d0d0; --cat-line: #dd9b9b; --cat-ink: #5c1f1f; }
 .cat-chores { --cat-bg: #f5e6bd; --cat-line: #d9c174; --cat-ink: #4f3d08; }
+.cat-work { --cat-bg: #e8d5f3; --cat-line: #bd98d6; --cat-ink: #42205a; }
 .cat-others { --cat-bg: #e3e3df; --cat-line: #bdbdb6; --cat-ink: #33332f; }
 
 .activity-block,
@@ -533,5 +534,6 @@ main {
   .cat-screen { --cat-bg: #1f4a5e; --cat-line: #3b7d9b; --cat-ink: #ddf1fb; }
   .cat-vices { --cat-bg: #5e2b2b; --cat-line: #99494a; --cat-ink: #fbe0e0; }
   .cat-chores { --cat-bg: #55461a; --cat-line: #8f772c; --cat-ink: #faefcb; }
+  .cat-work { --cat-bg: #48305c; --cat-line: #7a5699; --cat-ink: #f0e2fa; }
   .cat-others { --cat-bg: #3a3d3b; --cat-line: #5d615e; --cat-ink: #e4e6e4; }
 }

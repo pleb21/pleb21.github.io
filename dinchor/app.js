@@ -63,7 +63,7 @@ function isSameDay(a, b) {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }
 
-const CATEGORIES = ['sleep', 'health', 'screen', 'vices', 'chores', 'others'];
+const CATEGORIES = ['sleep', 'health', 'screen', 'vices', 'chores', 'work', 'others'];
 const GAP_MINUTES = 15; // shorter gaps aren't worth asking about
 const MAX_CARRY_MINUTES = 14 * 60; // how far back into last night to reach
 
