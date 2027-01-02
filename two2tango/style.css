@@ -1,0 +1,26 @@
+:root { --bg: #fbf7f2; --card: #fff; --ink: #2b2320; --soft: #776a63; --accent: #b4432f; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1b1715; --card: #272220; --ink: #f1e9e4; --soft: #b0a39c; --accent: #e8826c; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+main { max-width: 34rem; margin: 0 auto; padding: 1.25rem; }
+h2 { margin-top: 2rem; }
+.card { background: var(--card); border-radius: 12px; padding: 0.25rem 1rem 1rem; margin: 0.75rem 0; box-shadow: 0 1px 4px #0002; }
+#next .card { border: 2px solid var(--accent); }
+.meta, .empty { color: var(--soft); }
+.note { font-style: italic; }
+.row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+button, input, select { font: inherit; padding: 0.5rem 0.8rem; border-radius: 8px; }
+button { border: 1px solid var(--accent); background: var(--accent); color: var(--bg); cursor: pointer; }
+button.quiet { background: transparent; color: var(--accent); }
+input, select { border: 1px solid var(--soft); background: var(--card); color: var(--ink); }
+form { display: grid; gap: 0.5rem; }
+[hidden] { display: none !important; }
+#message { color: var(--accent); }
+.topbar { position: sticky; top: 0; z-index: 1; background: var(--bg); padding: 0.5rem 0; }
+.topbar button { width: 100%; }
+button.on { font-weight: 600; }
+button.small { padding: 0.1rem 0.5rem; font-size: 0.85rem; }
+details.card { padding: 0.75rem 1rem; }
+summary { cursor: pointer; }
+textarea { font: inherit; padding: 0.5rem; border-radius: 8px; border: 1px solid var(--soft); background: var(--bg); color: var(--ink); }
+dialog { width: min(30rem, 90vw); box-sizing: border-box; border: 0; border-radius: 12px; background: var(--card); color: var(--ink); }
+dialog::backdrop { background: #0008; }

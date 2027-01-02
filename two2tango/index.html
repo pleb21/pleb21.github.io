@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Two to Tango</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Two to Tango</h1>
+    <p class="intro">There are so many things to do, and so many plans that we make and then forget, postpone and delay.
+    Here are a few, in no particular order. Add an idea: anything that gets us out of the house is acceptable!</p>
+
+    <form id="login" hidden>
+      <input name="name" placeholder="Your name" aria-label="Your name" autocomplete="username" required>
+      <input name="code" type="password" placeholder="Invite code" aria-label="Invite code" autocomplete="current-password" required>
+      <button>Come in</button>
+    </form>
+    <p id="message" role="alert"></p>
+
+    <div id="app" hidden>
+    <div class="topbar"><button type="button" id="open-add">+ Add an outing</button></div>
+
+    <details class="card">
+      <summary>Make this site better <span id="note-count"></span></summary>
+      <p class="meta">What could work better here? Just write it down, and we'll try to build it in.</p>
+      <form id="note-form">
+        <textarea name="body" rows="3" maxlength="500" aria-label="Your note" required></textarea>
+        <button>Save note</button>
+      </form>
+      <div id="notes"></div>
+      <button type="button" id="copy-notes" class="quiet" hidden>Copy all notes</button>
+    </details>
+
+    <dialog id="add-dialog">
+      <h2>Add an outing</h2>
+      <form id="add">
+        <input name="title" placeholder="Where or what?" aria-label="Title" maxlength="120" required>
+        <select name="type" aria-label="Type">
+          <option>park</option><option>water</option><option>skating</option><option>shopping</option>
+          <option>food</option><option>museum</option><option>grocery</option><option>indoors</option><option>other</option>
+        </select>
+        <input name="idea" placeholder="A little twist (optional)" aria-label="Twist" maxlength="300">
+        <button>Add</button>
+        <button type="button" id="close-add" class="quiet">Cancel</button>
+      </form>
+    </dialog>
+
+    <h2>Next up</h2>
+    <div id="next"></div>
+
+    <h2>Ideas</h2>
+    <button type="button" id="surprise">Surprise us</button>
+    <div id="filters" class="row"></div>
+    <div id="ideas"></div>
+
+    <h2>Done <span id="count"></span></h2>
+    <div id="done"></div>
+    <p><button type="button" id="signout" class="quiet">Sign out</button></p>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
